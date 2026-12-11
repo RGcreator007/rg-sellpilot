@@ -1,6 +1,6 @@
 'use client';
 import React,{useEffect,useMemo,useState} from 'react';
-import AuthGate from '../components/AuthGate';
+import AuthGate from './AuthGate';
 import {Home,Clapperboard,Package,Users,CalendarDays,ChartNoAxesColumnIncreasing,Crown,Settings,Search,Bell,ChevronDown,ChevronRight,Play,Eye,Heart,MousePointerClick,Plus,UploadCloud,Image as ImageIcon,FileText,FolderPlus,Instagram,Facebook,Youtube,Music2,Pin, X as XIcon, Check,MoreVertical,ArrowUpRight,Clock,Calendar,Send,SlidersHorizontal,ShieldCheck, Rocket, Menu, Sparkles, Trash2,Edit3,Download,RefreshCw,Video,Globe,Lock,Wallet,CreditCard,Building2,Copy,CheckCircle2,AlertCircle,Camera,Save,Filter,ArrowLeft,Link as LinkIcon} from 'lucide-react';
 import {AreaChart,Area,LineChart,Line,BarChart,Bar,PieChart,Pie,Cell,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,Legend} from 'recharts';
 
