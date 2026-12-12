@@ -1,3 +1,4 @@
+
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
@@ -8,13 +9,7 @@ type ChatMessage = {
   text?: string;
 };
 
-const ALLOWED_TASKS = [
-  'caption',
-  'image-prompt',
-  'video-script',
-  'bulk',
-  'chat'
-];
+const ALLOWED_TASKS = ['caption', 'image-prompt', 'video-script', 'bulk', 'chat'];
 
 function clean(value: unknown, maxLength: number): string {
   return String(value ?? '').trim().slice(0, maxLength);
@@ -98,9 +93,11 @@ export async function POST(request: NextRequest) {
     const tone = clean(body.tone, 100) || 'Friendly & Engaging';
     const description = clean(body.description, 2500);
     const bulk = clean(body.bulk, 6000);
+    const responseStyle = clean(body.responseStyle, 30).toLowerCase();
+    const conciseMode = responseStyle !== 'detailed';
 
     let prompt = '';
-    let maxOutputTokens = 2500;
+    let maxOutputTokens = 1800;
 
     // AI CHAT
     if (task === 'chat') {
@@ -114,7 +111,7 @@ export async function POST(request: NextRequest) {
       }
 
       const rawHistory = Array.isArray(body.history)
-        ? (body.history as ChatMessage[]).slice(-10)
+        ? (body.history as ChatMessage[]).slice(-8)
         : [];
 
       const historyText = rawHistory
@@ -122,41 +119,36 @@ export async function POST(request: NextRequest) {
           const speaker =
             item.role === 'assistant' ? 'AI Assistant' : 'User';
 
-          return `${speaker}: ${clean(item.text, 1200)}`;
+          return `${speaker}: ${clean(item.text, 900)}`;
         })
         .filter((line) => !line.endsWith(': '))
         .join('\n\n');
 
       prompt = `
-You are RG SELLPILOT AI Assistant.
+You are RG SELLPILOT AI Assistant, a helpful and practical assistant for ecommerce, online selling, product listings, SEO, digital marketing, social media and business.
 
-You are an expert in:
-- Ecommerce and online selling
-- Product listing and SEO
-- Digital marketing
-- Social media growth
-- Business ideas and planning
-- Product descriptions and captions
-- Customer service
-
-LANGUAGE:
-Reply in the same language and style as the user's latest message.
-Understand Hindi, English and Hinglish.
-Use simple, natural language.
+LANGUAGE AND TONE:
+- Reply in the same language and style as the user's latest message.
+- Understand and naturally use Hindi, English and Hinglish.
+- Sound friendly, clear and human, like a helpful ChatGPT assistant.
+- Do not sound robotic, overly formal or repetitive.
 
 ANSWER STYLE:
-- Start with a direct answer.
-- Use short headings when helpful.
-- Use numbered steps and bullet points.
-- Highlight important information using **bold**.
-- Give practical examples and next steps.
-- Avoid unnecessary technical language.
+- Give the direct answer first.
+- Keep normal answers concise: usually 2-6 short sentences or a few bullets.
+- Use simple words and short paragraphs.
+- Use headings or numbered steps only when they genuinely make the answer easier to follow.
+- Use **bold** only for important points.
+- Add an occasional relevant emoji when it feels natural; do not overuse emojis.
+- Do not repeat the user's question or add unnecessary introductions, conclusions or disclaimers.
+- If the user asks for detail, provide a fuller step-by-step explanation.
+- If one essential detail is missing, ask only one short follow-up question.
 
 ACCURACY:
-Never invent product features, prices, reviews, sales figures or platform policies.
-Do not guarantee business results.
-If important information is missing, ask one short follow-up question.
-Do not claim that you performed an action outside this chat.
+- Never invent product features, prices, reviews, sales figures or platform policies.
+- Do not guarantee business results.
+- Clearly say when you are unsure or when information may have changed.
+- Do not claim to have performed actions outside this chat.
 
 Previous conversation:
 ${historyText || 'No previous messages.'}
@@ -164,10 +156,10 @@ ${historyText || 'No previous messages.'}
 Latest user message:
 ${message}
 
-Answer the latest user message helpfully.
+Answer the latest user message directly and helpfully.
 `;
 
-      maxOutputTokens = 2800;
+      maxOutputTokens = conciseMode ? 900 : 2200;
     }
 
     // OTHER AI CONTENT TASKS
@@ -196,26 +188,22 @@ Tone: ${tone}
 `;
 
       const qualityRules = `
-Write in ${language} using clear, natural and easy-to-understand language.
-Use helpful headings, short paragraphs, bullet points and **bold highlights**.
-Make the output ready to copy and use.
+Write in ${language} using clear, natural, easy-to-understand language.
+Keep the output focused and avoid filler, repeated points and unnecessary explanations.
+Use short paragraphs and bullets where useful. Make the result ready to copy and use.
 Never invent product specifications, materials, certifications, discounts, prices, guarantees or performance claims.
-Only mention benefits supported by the supplied details.
+Only mention benefits supported by the supplied details. If a detail is unknown, leave it out rather than guessing.
 `;
 
       const prompts: Record<string, string> = {
         caption: `
-Create a high-quality ecommerce social media caption.
+Create one engaging ecommerce social media caption.
 
 ${qualityRules}
 
-Structure:
-1. Strong opening hook.
-2. Product benefits based only on supplied facts.
-3. Natural call to action.
-4. 5 to 10 relevant hashtags.
-
-Make it suitable for Instagram, Facebook and YouTube Shorts.
+Keep it concise and suitable for Instagram, Facebook and YouTube Shorts.
+Include a strong opening hook, factual product benefits, a natural call to action and 5-8 relevant hashtags.
+Avoid unnecessary headings or explanations.
 
 ${context}
 `,
@@ -223,50 +211,30 @@ ${context}
         'image-prompt': `
 Create a detailed, ready-to-copy prompt for a professional ecommerce product image.
 
-Describe:
-- Background
-- Lighting
-- Composition
-- Camera angle
-- Product placement
-- Colors and visual mood
-
-Keep the product faithful to supplied details.
-Do not add fake labels or product features.
-Include a short negative prompt.
+Describe the background, lighting, composition, camera angle, product placement, colors and visual mood.
+Keep the product faithful to the supplied details. Do not add fake labels or product features.
+Finish with a short negative prompt. Output only the prompt and negative prompt, without a long explanation.
 
 ${qualityRules}
 ${context}
 `,
 
         'video-script': `
-Create a practical ecommerce social video script.
+Create a practical ecommerce social video script for the requested duration.
 
-Include:
-1. A strong hook for the first 3 seconds.
-2. Scene-by-scene visual directions.
-3. Voiceover.
-4. On-screen text.
-5. A clear call to action.
-
-Keep the script suitable for the requested duration.
-Do not invent product facts.
+Include a strong first-3-second hook, concise scene-by-scene visual directions, voiceover, on-screen text and a clear call to action.
+Keep each scene focused and easy to film. Do not invent product facts.
 
 ${qualityRules}
 ${context}
 `,
 
         bulk: `
-Create a separate ecommerce caption for every product below.
+Create a separate, concise ecommerce caption for every product below.
 
-Give every product:
-- Its own hook
-- Factual product benefits
-- Call to action
-- Relevant hashtags
-
-Do not merge products.
-Do not invent product facts.
+For each product include its own hook, factual benefits, call to action and relevant hashtags.
+Keep products separate. Do not merge products or invent product facts.
+Use clear product labels so each caption is easy to identify.
 
 ${qualityRules}
 
@@ -276,7 +244,9 @@ ${bulk}
       };
 
       prompt = prompts[task];
-      maxOutputTokens = task === 'bulk' ? 5000 : 2500;
+      maxOutputTokens =
+        task === 'bulk' ? 4200 :
+        task === 'image-prompt' ? 1400 : 1600;
     }
 
     // GEMINI API
@@ -299,7 +269,7 @@ ${bulk}
             }
           ],
           generationConfig: {
-            temperature: 0.7,
+            temperature: 0.65,
             maxOutputTokens
           }
         }),
