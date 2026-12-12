@@ -49,6 +49,83 @@ function App(){
 }
 function PageTitle({icon:Icon,title,sub,children}:{icon:any,title:string,sub:string,children?:React.ReactNode}){return <div className="pageTitle"><div className="pageIcon"><Icon size={27}/></div><div><h1>{title}</h1><p>{sub}</p></div><div className="titleActions">{children}</div></div>}
 function Dashboard({setPage,products,notify}:{setPage:(p:Page)=>void,products:Product[],notify:(m:string)=>void}){return <><div className="greeting"><div><h1>👋 Good Morning!</h1><p>Here's what's happening with your store and social media today.</p></div><div className="dateWeather">26 Sep 2025 <b>☀️ 26°C</b><small>India Standard Time</small></div></div><div className="stats four"><Stat icon={Play} label="Total Videos Created" value="48" growth="12%" color="#eee9ff"/><Stat icon={Eye} label="Total Views" value="125.6K" growth="28%" color="#e4f2ff"/><Stat icon={Heart} label="Total Engagement" value="8.4K" growth="32%" color="#ffe8f0"/><Stat icon={Package} label="Products Posted" value="24" growth="9%" color="#eee9ff"/></div><div className="dashGrid"><section className="panel performance"><div className="panelHead"><div><h3><ChartNoAxesColumnIncreasing size={19}/> Performance Overview</h3><p>Track your store and social performance.</p></div><select defaultValue="Last 7 days"><option>Last 7 days</option><option>Last 30 days</option><option>Last 90 days</option></select></div><div className="miniStats"><div>Views<strong>125.6K</strong><span>↑ 28%</span></div><div>Engagement<strong>8.4K</strong><span>↑ 32%</span></div><div>Clicks<strong>2.3K</strong><span>↑ 19%</span></div><div>Conversions<strong>186</strong><span>↑ 21%</span></div></div><div className="chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend}><defs><linearGradient id="purpleFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#5635e8" stopOpacity={.2}/><stop offset="100%" stopColor="#5635e8" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf0f6"/><XAxis dataKey="d" tickLine={false} axisLine={false} tick={{fontSize:11,fill:'#718096'}}/><YAxis tickLine={false} axisLine={false} tick={{fontSize:11,fill:'#718096'}}/><Tooltip/><Area type="monotone" dataKey="views" stroke="#5635e8" fill="url(#purpleFill)" strokeWidth={2.5}/><Area type="monotone" dataKey="eng" stroke="#36a2e8" fill="transparent" strokeWidth={2}/></AreaChart></ResponsiveContainer></div></section><section className="promo"><Sparkles size={24}/><h3>Create Your First Video</h3><p>Turn your product images into engaging videos with AI in just a few clicks.</p><button onClick={()=>setPage('Create Content')}>Create Now <ArrowUpRight size={16}/></button></section><section className="panel quick"><h3>Quick Actions</h3><div className="quickGrid"><button onClick={()=>setPage('Create Content')}><Play/>Create Video <ChevronRight/></button><button onClick={()=>setPage('My Products')}><Package/>Upload Products <ChevronRight/></button><button onClick={()=>setPage('Social Accounts')}><Users/>Connect Social Media <ChevronRight/></button><button onClick={()=>setPage('Social Post')}><Calendar/>Schedule Post <ChevronRight/></button></div></section><section className="panel tablePanel"><div className="panelHead"><h3><Package size={18}/> Recent Products</h3><button className="linkBtn" onClick={()=>setPage('My Products')}>View All →</button></div><div className="tableWrap"><table><thead><tr><th>Product Name</th><th>Platform</th><th>Status</th><th>Views</th><th>Engagement</th></tr></thead><tbody>{products.slice(0,5).map(p=><tr key={p.id}><td><img className="tinyProduct" src={p.image}/>{p.name}</td><td>{p.platform}</td><td><span className="status">{p.status}</span></td><td>{p.views}</td><td>{p.engagement}</td></tr>)}</tbody></table></div></section><section className="panel platforms"><h3>Top Performing Platforms</h3>{[['Instagram','42.3K','35%','#6b35e8'],['YouTube','31.2K','28%','#ed343f'],['Facebook','22.8K','24%','#2787e8']].map(x=><div className="platformBar" key={x[0]}><b>{x[0]}</b><strong>{x[1]}</strong><div><i style={{width:x[2],background:x[3]}}/></div><small>↑ {x[2]}</small></div>)}</section><section className="panel recent"><div className="panelHead"><h3>Recent Posts</h3><button className="linkBtn" onClick={()=>setPage('Scheduled Posts')}>View All →</button></div>{posts.slice(0,3).map((p,i)=><div className="recentRow" key={p[0]}><div className="postThumb">{i===0?'💧':i===1?'🎧':'🥣'}</div><div><b>{p[0]}</b><small>{p[1]} · {p[2]}</small></div><span className="published">{p[3]}</span></div>)}</section></div></>}
+function SearchableSelect({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = 'Select an option'
+}: {
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
+  placeholder?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+
+  const filtered = options.filter(option =>
+    option.toLowerCase().includes(query.toLowerCase())
+  );
+
+  return (
+    <label className="searchSelectLabel">
+      {label}
+
+      <div className={`searchSelect ${open ? 'isOpen' : ''}`}>
+        <button
+          type="button"
+          className="searchSelectTrigger"
+          onClick={() => {
+            setOpen(!open);
+            setQuery('');
+          }}
+        >
+          <span>{value || placeholder}</span>
+          <ChevronDown size={19} />
+        </button>
+
+        {open && (
+          <div className="searchSelectMenu">
+            <div className="searchSelectSearch">
+              <Search size={17} />
+              <input
+                autoFocus
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder="Search"
+              />
+            </div>
+
+            <div className="searchSelectOptions">
+              {filtered.length > 0 ? (
+                filtered.map(option => (
+                  <button
+                    type="button"
+                    key={option}
+                    className={value === option ? 'active' : ''}
+                    onClick={() => {
+                      onChange(option);
+                      setOpen(false);
+                      setQuery('');
+                    }}
+                  >
+                    {option}
+                  </button>
+                ))
+              ) : (
+                <div className="searchSelectEmpty">
+                  No options found
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </label>
+  );
+}
 function CreateContent({activeTab,setActiveTab,handleFiles,uploaded,setUploaded,notify}:{activeTab:string,setActiveTab:(s:string)=>void,handleFiles:(f:FileList|null)=>void,uploaded:string[],setUploaded:(f:string[])=>void,notify:(s:string)=>void}){
  const [kind,setKind]=useState('Reel / Shorts Script'),[product,setProduct]=useState(''),[link,setLink]=useState(''),[tone,setTone]=useState('Friendly & Engaging');
  const [category,setCategory]=useState(''),[audience,setAudience]=useState(''),[language,setLanguage]=useState('Hinglish'),[style,setStyle]=useState('Modern & Trendy'),[duration,setDuration]=useState('15–30 seconds'),[result,setResult]=useState(''),[loading,setLoading]=useState(false);
