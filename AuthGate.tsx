@@ -1,68 +1,235 @@
+
 'use client';
+
 import React, { FormEvent, useEffect, useState } from 'react';
-import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
+import { createClient, User } from '@supabase/supabase-js';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-let supabase: SupabaseClient | null = null;
-if (url && key) supabase = createClient(url, key);
+const supabase = url && key ? createClient(url, key) : null;
 
 export default function AuthGate({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [mode, setMode] = useState<'login'|'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!supabase) { setLoading(false); return; }
-    supabase.auth.getSession().then(({ data }) => { setUser(data.session?.user ?? null); setLoading(false); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUser(session?.user ?? null));
-    return () => listener.subscription.unsubscribe();
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null);
+      setLoading(false);
+    });
+
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => data.subscription.unsubscribe();
   }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
-    setBusy(true); setMessage('');
+
+    setBusy(true);
+    setMessage('');
+
     try {
       if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(), password,
-          options: { data: { full_name: name.trim() } }
+          email: email.trim(),
+          password,
+          options: { data: { full_name: name.trim() } },
         });
+
         if (error) throw error;
-        if (data.session) setUser(data.session.user);
-        else setMessage('Signup successful. Please check your email and confirm your account, then log in.');
+
+        if (data.session) {
+          setUser(data.session.user);
+        } else {
+          setMessage('Account created! Please check your email to confirm your account, then log in.');
+        }
       } else {
-        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+
         if (error) throw error;
         setUser(data.user);
       }
-    } catch (err) { setMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.'); }
-    finally { setBusy(false); }
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   }
 
-  if (loading) return <div className="authScreen"><div className="authCard">Loading RG SELLPILOT…</div></div>;
-  if (!supabase) return <div className="authScreen"><div className="authCard"><div className="authBrand">RG SELLPILOT <span>AI</span></div><h1>Supabase setup required</h1><p>Add the Supabase Project URL and Publishable key as Vercel environment variables, then redeploy.</p><p className="authHint">Required names: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY</p></div></div>;
+  if (loading) {
+    return <div className="modernAuthLoading">Loading your workspace...</div>;
+  }
+
   if (user) return <>{children}</>;
 
-  return <main className="authScreen"><section className="authCard">
-    <div className="authBrand">RG SELLPILOT <span>AI</span></div>
-    <p className="authTag">Create · Sell · Grow</p>
-    <h1>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
-    <p className="authSub">{mode === 'login' ? 'Log in to continue to your workspace.' : 'Sign up to create your RG SELLPILOT workspace.'}</p>
-    <form onSubmit={submit}>
-      {mode === 'signup' && <label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" required /></label>}
-      <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required /></label>
-      <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==='login'?'current-password':'new-password'} minLength={8} required /></label>
-      <button className="authSubmit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Create account'}</button>
-    </form>
-    {message && <p className="authMessage" role="status">{message}</p>}
-    <p className="authSwitch">{mode === 'login' ? "Don't have an account?" : 'Already have an account?'} <button onClick={()=>{setMode(mode==='login'?'signup':'login');setMessage('');}}> {mode==='login'?'Sign up':'Log in'}</button></p>
-    <p className="authFoot">Free account · No automatic billing</p>
-  </section></main>;
+  return (
+    <main className="modernAuth">
+      <section className="modernAuthVisual">
+        <div className="modernBrand">
+          <div className="modernBrandIcon">RG</div>
+          <span>RG SELLPILOT</span>
+        </div>
+
+        <div className="visualContent">
+          <span className="visualTag">✦ YOUR BUSINESS, SUPERCHARGED</span>
+          <h1>Create more.<br />Sell smarter.<br /><span>Grow faster.</span></h1>
+          <p>Your all-in-one AI workspace to create content, manage products and grow your business.</p>
+
+          <div className="visualFeatures">
+            <div><span>✦</span> AI-powered content creation</div>
+            <div><span>↗</span> Smarter social growth</div>
+            <div><span>◈</span> One workspace for your business</div>
+          </div>
+        </div>
+
+        <div className="visualFooter">CREATE <i>•</i> SELL <i>•</i> GROW</div>
+        <div className="visualOrb orbOne" />
+        <div className="visualOrb orbTwo" />
+      </section>
+
+      <section className="modernAuthPanel">
+        <div className="authTopBrand">RG SELLPILOT <span>AI</span></div>
+
+        <div className="modernAuthForm">
+          <div className="formEyebrow">WELCOME TO YOUR WORKSPACE</div>
+
+          <h2>{mode === 'login' ? 'Welcome back!' : 'Create your account'}</h2>
+          <p className="formDescription">
+            {mode === 'login'
+              ? 'Enter your details to access your workspace.'
+              : 'Start building and growing your business today.'}
+          </p>
+
+          <div className="authModeTabs">
+            <button type="button" className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setMessage(''); }}>
+              Log in
+            </button>
+            <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setMessage(''); }}>
+              Sign up
+            </button>
+          </div>
+
+          <form onSubmit={submit}>
+            {mode === 'signup' && (
+              <label className="modernField">
+                Full name
+                <input value={name} onChange={e => setName(e.target.value)} placeholder="Enter your full name" autoComplete="name" required />
+              </label>
+            )}
+
+            <label className="modernField">
+              Email address
+              <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required />
+            </label>
+
+            <label className="modernField">
+              Password
+              <div className="passwordWrap">
+                <input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
+                <button type="button" className="showPassword" onClick={() => setShowPassword(!showPassword)}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+              {mode === 'signup' && <small>Use at least 8 characters.</small>}
+            </label>
+
+            <button className="modernSubmit" type="submit" disabled={busy}>
+              {busy ? 'Please wait...' : mode === 'login' ? 'Log in to workspace  →' : 'Create free account  →'}
+            </button>
+          </form>
+
+          {message && <div className="modernAuthMessage">{message}</div>}
+
+          <div className="modernAuthSwitch">
+            {mode === 'login' ? "Don't have an account?" : 'Already have an account?'}
+            <button type="button" onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setMessage(''); }}>
+              {mode === 'login' ? ' Create account' : ' Log in'}
+            </button>
+          </div>
+
+          <div className="modernSecurity">◈ Secure authentication powered by Supabase</div>
+          <div className="modernFreeNote">Free account · No automatic billing</div>
+        </div>
+      </section>
+
+      <style jsx global>{`
+        .modernAuth, .modernAuth * { box-sizing: border-box; }
+        .modernAuth {
+          min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr;
+          background: #fff; color: #17213b; font-family: Arial, sans-serif;
+        }
+        .modernAuthVisual {
+          position: relative; overflow: hidden; min-height: 100vh; padding: 42px 8%;
+          display: flex; flex-direction: column; justify-content: space-between;
+          background: linear-gradient(145deg,#111b3b 0%,#29205f 55%,#5932d8 100%);
+          color: white;
+        }
+        .modernBrand { display:flex; align-items:center; gap:12px; font-size:18px; font-weight:800; letter-spacing:1px; z-index:2; }
+        .modernBrandIcon { width:43px; height:43px; border-radius:13px; display:grid; place-items:center; background:#fff; color:#5932d8; font-weight:900; }
+        .visualContent { position:relative; z-index:2; max-width:510px; margin:55px 0; }
+        .visualTag { display:inline-block; padding:10px 14px; border:1px solid #ffffff45; border-radius:30px; font-size:10px; letter-spacing:1.5px; color:#ded6ff; }
+        .visualContent h1 { font-size:clamp(42px,5vw,68px); line-height:1.08; letter-spacing:-2px; margin:26px 0 20px; }
+        .visualContent h1 span { color:#b9a7ff; }
+        .visualContent p { color:#d0cbed; line-height:1.8; max-width:420px; font-size:15px; }
+        .visualFeatures { display:grid; gap:17px; margin-top:35px; color:#eeeaff; font-size:14px; }
+        .visualFeatures span { color:#c2afff; margin-right:10px; }
+        .visualFooter { position:relative; z-index:2; color:#d7ceff; font-size:11px; letter-spacing:3px; }
+        .visualFooter i { color:#b8a4ff; font-style:normal; }
+        .visualOrb { position:absolute; border:1px solid #ffffff16; border-radius:50%; pointer-events:none; }
+        .orbOne { width:420px; height:420px; right:-180px; top:12%; box-shadow:0 0 0 45px #ffffff08,0 0 0 90px #ffffff06; }
+        .orbTwo { width:260px; height:260px; right:10%; bottom:-150px; background:#ffffff08; }
+        .modernAuthPanel { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:45px 8%; }
+        .authTopBrand { display:none; }
+        .modernAuthForm { width:100%; max-width:430px; }
+        .formEyebrow { color:#6946df; font-size:10px; font-weight:800; letter-spacing:1.8px; }
+        .modernAuthForm h2 { font-size:34px; letter-spacing:-1px; margin:13px 0 9px; color:#17213b; }
+        .formDescription { color:#8490a5; font-size:14px; line-height:1.6; margin:0 0 28px; }
+        .authModeTabs { display:grid; grid-template-columns:1fr 1fr; background:#f3f4fa; border-radius:12px; padding:5px; margin-bottom:26px; }
+        .authModeTabs button { border:0; background:transparent; border-radius:9px; padding:12px; color:#7d879b; font-weight:700; cursor:pointer; }
+        .authModeTabs button.active { background:#fff; color:#6039dc; box-shadow:0 2px 9px #20264a12; }
+        .modernField { display:block; margin:0 0 19px; color:#34405a; font-size:13px; font-weight:700; }
+        .modernField input { display:block; width:100%; height:51px; margin-top:9px; padding:0 15px; border:1px solid #e1e5ef; border-radius:10px; outline:none; background:#fff; color:#17213b; font-size:14px; }
+        .modernField input:focus { border-color:#7049e8; box-shadow:0 0 0 3px #7049e817; }
+        .modernField small { display:block; color:#929bad; margin-top:7px; font-weight:400; }
+        .passwordWrap { position:relative; }
+        .passwordWrap input { padding-right:65px; }
+        .showPassword { position:absolute; right:13px; top:24px; border:0; background:none; color:#6946df; font-size:12px; font-weight:700; cursor:pointer; }
+        .modernSubmit { width:100%; border:0; border-radius:10px; height:53px; background:linear-gradient(100deg,#5934d7,#7951ef); color:white; font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 8px 20px #6946df30; }
+        .modernSubmit:disabled { opacity:.65; cursor:wait; }
+        .modernAuthMessage { margin-top:17px; padding:13px; border-radius:9px; background:#f2efff; color:#5134b3; font-size:13px; line-height:1.6; }
+        .modernAuthSwitch { text-align:center; margin-top:25px; color:#8490a5; font-size:13px; }
+        .modernAuthSwitch button { border:0; background:none; color:#6946df; font-weight:800; cursor:pointer; }
+        .modernSecurity { text-align:center; margin-top:35px; color:#8993a6; font-size:11px; }
+        .modernFreeNote { text-align:center; margin-top:12px; color:#a0a8b6; font-size:11px; }
+        .modernAuthLoading { min-height:100vh; display:grid; place-items:center; color:#6541db; font-family:Arial,sans-serif; }
+        @media(max-width:800px) {
+          .modernAuth { grid-template-columns:1fr; }
+          .modernAuthVisual { display:none; }
+          .modernAuthPanel { min-height:100vh; padding:30px 22px; background:linear-gradient(180deg,#f7f5ff,#fff 38%); }
+          .authTopBrand { display:block; margin-bottom:42px; color:#242044; font-weight:900; letter-spacing:1px; }
+          .authTopBrand span { color:#7049e8; font-size:11px; }
+          .modernAuthForm h2 { font-size:30px; }
+        }
+      `}</style>
+    </main>
+  );
 }
