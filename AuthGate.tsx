@@ -37,7 +37,6 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
-
       if (event === 'PASSWORD_RECOVERY') {
         setMode('reset');
         setMessage('Enter your new password below.');
@@ -47,75 +46,66 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  async function signInWithGoogle() {
+    if (!supabase) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      });
+      if (error) throw error;
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Google sign-in could not start. Please try again.');
+      setBusy(false);
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
-
     setBusy(true);
     setMessage('');
 
     try {
       if (mode === 'forgot') {
         if (!email.trim()) throw new Error('Please enter your email address.');
-
         const { error } = await supabase.auth.resetPasswordForEmail(
           email.trim(),
           { redirectTo: window.location.origin }
         );
-
         if (error) throw error;
-
         setMessage('Password recovery email sent. Open the latest email and follow its link.');
-      }
-
-      else if (mode === 'reset') {
-        if (password.length < 8) {
-          throw new Error('Password must contain at least 8 characters.');
-        }
-
-        if (password !== confirmPassword) {
-          throw new Error('Passwords do not match.');
-        }
-
-        const { error } = await supabase.auth.updateUser({
-          password,
-        });
-
+      } else if (mode === 'reset') {
+        if (password.length < 8) throw new Error('Password must contain at least 8 characters.');
+        if (password !== confirmPassword) throw new Error('Passwords do not match.');
+        const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
-
         await supabase.auth.signOut();
         setUser(null);
         setPassword('');
         setConfirmPassword('');
         setMode('login');
         setMessage('Password updated successfully! Please log in with your new password.');
-      }
-
-      else if (mode === 'signup') {
+      } else if (mode === 'signup') {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: {
-            data: { full_name: name.trim() },
-          },
+          options: { data: { full_name: name.trim() } },
         });
-
         if (error) throw error;
-
         if (data.session) {
           setUser(data.session.user);
         } else {
           setMode('login');
           setMessage('Account created! Please check your email to confirm your account, then log in.');
         }
-      }
-
-      else {
+      } else {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
-
         if (error) throw error;
         setUser(data.user);
       }
@@ -126,17 +116,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }
 
-  if (loading) {
-    return <div className="modernAuthLoading">Loading your workspace...</div>;
-  }
-
+  if (loading) return <div className="modernAuthLoading">Loading your workspace...</div>;
   if (user && mode !== 'reset') return <>{children}</>;
 
   const heading =
     mode === 'signup' ? 'Create your account' :
     mode === 'forgot' ? 'Reset your password' :
-    mode === 'reset' ? 'Create new password' :
-    'Welcome back!';
+    mode === 'reset' ? 'Create new password' : 'Welcome back!';
 
   return (
     <main className="modernAuth">
@@ -145,19 +131,16 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           <div className="modernBrandIcon">RG</div>
           <span>RG SELLPILOT</span>
         </div>
-
         <div className="visualContent">
           <span className="visualTag">✦ YOUR BUSINESS, SUPERCHARGED</span>
           <h1>Create more.<br />Sell smarter.<br /><span>Grow faster.</span></h1>
           <p>Your all-in-one AI workspace to create content, manage products and grow your business.</p>
-
           <div className="visualFeatures">
             <div><span>✦</span> AI-powered content creation</div>
             <div><span>↗</span> Smarter social growth</div>
             <div><span>◈</span> One workspace for your business</div>
           </div>
         </div>
-
         <div className="visualFooter">CREATE <i>•</i> SELL <i>•</i> GROW</div>
         <div className="visualOrb orbOne" />
         <div className="visualOrb orbTwo" />
@@ -165,12 +148,9 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
       <section className="modernAuthPanel">
         <div className="authTopBrand">RG SELLPILOT <span>AI</span></div>
-
         <div className="modernAuthForm">
           <div className="formEyebrow">WELCOME TO YOUR WORKSPACE</div>
-
           <h2>{heading}</h2>
-
           <p className="formDescription">
             {mode === 'login' && 'Enter your details to access your workspace.'}
             {mode === 'signup' && 'Start building and growing your business today.'}
@@ -180,142 +160,76 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
           {(mode === 'login' || mode === 'signup') && (
             <div className="authModeTabs">
-              <button
-                type="button"
-                className={mode === 'login' ? 'active' : ''}
-                onClick={() => { setMode('login'); setMessage(''); }}
-              >
-                Log in
-              </button>
-              <button
-                type="button"
-                className={mode === 'signup' ? 'active' : ''}
-                onClick={() => { setMode('signup'); setMessage(''); }}
-              >
-                Sign up
-              </button>
+              <button type="button" className={mode === 'login' ? 'active' : ''}
+                onClick={() => { setMode('login'); setMessage(''); }}>Log in</button>
+              <button type="button" className={mode === 'signup' ? 'active' : ''}
+                onClick={() => { setMode('signup'); setMessage(''); }}>Sign up</button>
             </div>
+          )}
+
+          {(mode === 'login' || mode === 'signup') && (
+            <>
+              <button className="googleAuthButton" type="button" onClick={signInWithGoogle} disabled={busy}>
+                <span className="googleMark">G</span> Continue with Google
+              </button>
+              <div className="authDivider"><span>or continue with email</span></div>
+            </>
           )}
 
           <form onSubmit={submit}>
             {mode === 'signup' && (
-              <label className="modernField">
-                Full name
-                <input
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="Enter your full name"
-                  autoComplete="name"
-                  required
-                />
+              <label className="modernField">Full name
+                <input value={name} onChange={e => setName(e.target.value)}
+                  placeholder="Enter your full name" autoComplete="name" required />
               </label>
             )}
-
             {mode !== 'reset' && (
-              <label className="modernField">
-                Email address
-                <input
-                  type="email"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  required
-                />
+              <label className="modernField">Email address
+                <input type="email" value={email} onChange={e => setEmail(e.target.value)}
+                  placeholder="you@example.com" autoComplete="email" required />
               </label>
             )}
-
             {(mode === 'login' || mode === 'signup' || mode === 'reset') && (
               <label className="modernField">
                 {mode === 'reset' ? 'New password' : 'Password'}
                 <div className="passwordWrap">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
+                  <input type={showPassword ? 'text' : 'password'} value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder={mode === 'reset' ? 'Enter new password' : 'Enter your password'}
-                    minLength={8}
-                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="showPassword"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </button>
+                    minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} required />
+                  <button type="button" className="showPassword"
+                    onClick={() => setShowPassword(!showPassword)}>{showPassword ? 'Hide' : 'Show'}</button>
                 </div>
                 {mode !== 'login' && <small>Use at least 8 characters.</small>}
               </label>
             )}
-
             {mode === 'reset' && (
-              <label className="modernField">
-                Confirm new password
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={confirmPassword}
+              <label className="modernField">Confirm new password
+                <input type={showPassword ? 'text' : 'password'} value={confirmPassword}
                   onChange={e => setConfirmPassword(e.target.value)}
-                  placeholder="Enter password again"
-                  minLength={8}
-                  autoComplete="new-password"
-                  required
-                />
+                  placeholder="Enter password again" minLength={8} autoComplete="new-password" required />
               </label>
             )}
-
             <button className="modernSubmit" type="submit" disabled={busy}>
               {busy ? 'Please wait...' :
                 mode === 'login' ? 'Log in to workspace  →' :
                 mode === 'signup' ? 'Create free account  →' :
-                mode === 'forgot' ? 'Send recovery email  →' :
-                'Update password  →'}
+                mode === 'forgot' ? 'Send recovery email  →' : 'Update password  →'}
             </button>
           </form>
 
-          {mode === 'login' && (
-            <div className="forgotLink">
-              <button
-                type="button"
-                onClick={() => { setMode('forgot'); setMessage(''); }}
-              >
-                Forgot password?
-              </button>
-            </div>
-          )}
-
+          {mode === 'login' && <div className="forgotLink">
+            <button type="button" onClick={() => { setMode('forgot'); setMessage(''); }}>Forgot password?</button>
+          </div>}
           {message && <div className="modernAuthMessage">{message}</div>}
-
           <div className="modernAuthSwitch">
-            {mode === 'login' && (
-              <>
-                Don't have an account?
-                <button type="button" onClick={() => { setMode('signup'); setMessage(''); }}>
-                  Create account
-                </button>
-              </>
-            )}
-
-            {mode === 'signup' && (
-              <>
-                Already have an account?
-                <button type="button" onClick={() => { setMode('login'); setMessage(''); }}>
-                  Log in
-                </button>
-              </>
-            )}
-
-            {(mode === 'forgot' || mode === 'reset') && (
-              <button
-                type="button"
-                onClick={() => { setMode('login'); setMessage(''); }}
-              >
-                ← Back to login
-              </button>
-            )}
+            {mode === 'login' && <>Don't have an account?
+              <button type="button" onClick={() => { setMode('signup'); setMessage(''); }}>Create account</button></>}
+            {mode === 'signup' && <>Already have an account?
+              <button type="button" onClick={() => { setMode('login'); setMessage(''); }}>Log in</button></>}
+            {(mode === 'forgot' || mode === 'reset') && <button type="button"
+              onClick={() => { setMode('login'); setMessage(''); }}>← Back to login</button>}
           </div>
-
           <div className="modernSecurity">◈ Secure authentication powered by Supabase</div>
           <div className="modernFreeNote">Free account · No automatic billing</div>
         </div>
@@ -323,16 +237,8 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
       <style jsx global>{`
         .modernAuth, .modernAuth * { box-sizing: border-box; }
-        .modernAuth {
-          min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr;
-          background: #fff; color: #17213b; font-family: Arial, sans-serif;
-        }
-        .modernAuthVisual {
-          position: relative; overflow: hidden; min-height: 100vh; padding: 42px 8%;
-          display: flex; flex-direction: column; justify-content: space-between;
-          background: linear-gradient(145deg,#111b3b 0%,#29205f 55%,#5932d8 100%);
-          color: white;
-        }
+        .modernAuth { min-height:100vh; display:grid; grid-template-columns:1fr 1fr; background:#fff; color:#17213b; font-family:Arial,sans-serif; }
+        .modernAuthVisual { position:relative; overflow:hidden; min-height:100vh; padding:42px 8%; display:flex; flex-direction:column; justify-content:space-between; background:linear-gradient(145deg,#111b3b 0%,#29205f 55%,#5932d8 100%); color:white; }
         .modernBrand { display:flex; align-items:center; gap:12px; font-size:18px; font-weight:800; letter-spacing:1px; z-index:2; }
         .modernBrandIcon { width:43px; height:43px; border-radius:13px; display:grid; place-items:center; background:#fff; color:#5932d8; font-weight:900; }
         .visualContent { position:relative; z-index:2; max-width:510px; margin:55px 0; }
@@ -363,6 +269,11 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         .passwordWrap { position:relative; }
         .passwordWrap input { padding-right:65px; }
         .showPassword { position:absolute; right:13px; top:24px; border:0; background:none; color:#6946df; font-size:12px; font-weight:700; cursor:pointer; }
+        .googleAuthButton { width:100%; height:50px; display:flex; align-items:center; justify-content:center; gap:12px; border:1px solid #dce1eb; border-radius:10px; background:#fff; color:#26324a; font-weight:700; font-size:14px; cursor:pointer; }
+        .googleAuthButton:disabled { opacity:.6; cursor:wait; }
+        .googleMark { font-size:19px; font-weight:900; color:#4285f4; }
+        .authDivider { display:flex; align-items:center; gap:12px; margin:18px 0; color:#8993a7; font-size:12px; }
+        .authDivider:before,.authDivider:after { content:''; flex:1; height:1px; background:#e8ebf2; }
         .modernSubmit { width:100%; border:0; border-radius:10px; height:53px; background:linear-gradient(100deg,#5934d7,#7951ef); color:white; font-weight:800; font-size:14px; cursor:pointer; box-shadow:0 8px 20px #6946df30; }
         .modernSubmit:disabled { opacity:.65; cursor:wait; }
         .modernAuthMessage { margin-top:17px; padding:13px; border-radius:9px; background:#f2efff; color:#5134b3; font-size:13px; line-height:1.6; }
