@@ -1,0 +1,5 @@
+import { createDecipheriv } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+const key = () => { const raw = process.env.MAGIC_HOUR_ENCRYPTION_KEY || ''; if (!/^[0-9a-fA-F]{64}$/.test(raw)) throw new Error('MAGIC_HOUR_ENCRYPTION_KEY must be 32 bytes in hex format.'); return Buffer.from(raw, 'hex'); };
+const db = () => { const u = process.env.NEXT_PUBLIC_SUPABASE_URL || ''; const k = process.env.SUPABASE_SERVICE_ROLE_KEY || ''; if (!u || !k) throw new Error('Supabase server configuration is missing.'); return createClient(u, k, { auth: { persistSession: false } }); };
+export async function getDecryptedMagicKey(userId: string) { const { data, error } = await db().from('rg_magic_hour_keys').select('ciphertext,iv,auth_tag').eq('user_id', userId).single(); if (error || !data) return null; const decipher = createDecipheriv('aes-256-gcm', key(), Buffer.from(data.iv, 'base64')); decipher.setAuthTag(Buffer.from(data.auth_tag, 'base64')); return Buffer.concat([decipher.update(Buffer.from(data.ciphertext, 'base64')), decipher.final()]).toString('utf8'); }
