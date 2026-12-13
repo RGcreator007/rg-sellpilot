@@ -5,7 +5,7 @@ import React, { FormEvent, useEffect, useState } from 'react';
 import { createClient, User } from '@supabase/supabase-js';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const supabase = url && key ? createClient(url, key) : null;
 
 type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';

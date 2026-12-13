@@ -1,6 +1,6 @@
 # RG SELLPILOT AI media integration — setup required
 
-This update adds server-side API routes and a Supabase migration while preserving the existing app UI. The existing Create Content screen has **not yet been wired to these new routes**, so do not treat the buttons in the current UI as live image/video generation yet.
+This update adds server-side API routes and a Supabase migration while preserving the existing app UI. The Create Content screen calls these routes. The API routes and Supabase migration must be configured before live generation works.
 
 ## 1. Supabase database
 
@@ -11,7 +11,7 @@ Run `supabase/migrations/202612130001_rg_ai_credits_and_keys.sql` in Supabase SQ
 Copy `.env.example` variable names into Vercel Project → Settings → Environment Variables and add values there. Never commit real secrets.
 
 - `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL.
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Supabase publishable/anon key.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`): Supabase publishable/anon key. The app accepts either name.
 - `SUPABASE_SERVICE_ROLE_KEY`: Supabase service-role key (server-only; never use NEXT_PUBLIC_).
 - `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`: Cloudflare Workers AI account credentials.
 - `MAGIC_HOUR_ENCRYPTION_KEY`: exactly 64 hex characters (32 random bytes). Generate locally with `openssl rand -hex 32`.
@@ -32,7 +32,7 @@ The video endpoint returns the provider's initial response. If Magic Hour return
 
 ## 4. Important limitations before production
 
-- The current app UI is not yet connected to these routes; API-key setup form, credit display, image preview and video job polling remain to be implemented.
+- The app has the API-key form, credit display and image preview wired. Video job status polling and final video rendering still need implementation.
 - The credit costs (10 image / 25 video) are RG SELLPILOT internal quota units chosen for this first integration, not provider credit prices. Revisit them after real provider cost testing.
 - Magic Hour account balance is not displayed; no provider balance endpoint has been wired.
 - Confirm Magic Hour's current commercial-use terms and API pricing before offering this inside a commercial SaaS.
