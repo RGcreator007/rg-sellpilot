@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { getDecryptedMagicKey } from '../../../../lib/magic-hour';
+import { getDecryptedMagicKey } from '../../../lib/magic-hour';
 export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
  try {
