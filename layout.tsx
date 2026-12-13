@@ -2,7 +2,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import AuthGate from '../AuthGate';
+import AuthGate from './AuthGate';
 
 export const metadata: Metadata = {
   title: 'RG SELLPILOT | Create • Sell • Grow',
