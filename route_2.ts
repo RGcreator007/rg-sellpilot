@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     const prompt = clean((await req.json())?.prompt);
     if (prompt.length < 8) return NextResponse.json({ error: 'Please enter a more detailed image prompt.' }, { status: 400 });
     admin = createClient(url, service, { auth: { persistSession: false } });
-    const { data: quota, error: quotaError } = await admin.rpc('rg_consume_ai_credits', { p_user_id: user.id, p_amount: 10 });
+    const { data: quota, error: quotaError } = await (admin as any).rpc('rg_consume_ai_credits', { p_user_id: user.id, p_amount: 10 });
     if (quotaError) return NextResponse.json({ error: 'Daily credits are not configured. Apply the Supabase migration first.' }, { status: 503 });
     if (!quota?.ok) return NextResponse.json({ error: 'Daily free credits exhausted. Please try again after the daily reset.', credits: quota }, { status: 429 });
     creditsConsumed = true;
